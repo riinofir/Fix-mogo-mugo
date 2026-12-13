@@ -13,15 +13,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Siapkan proyek
+        - name: Siapkan proyek
         run: |
-          if [ -f billing-wifi-android.zip ]; then
-            unzip -q billing-wifi-android.zip -d proyek
-            echo "DIR=proyek" >> "$GITHUB_ENV"
-          elif [ -f app/build.gradle ]; then
+          ls -la
+          ZIP=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+          if [ -n "$ZIP" ]; then
+            echo "Memakai $ZIP"
+            unzip -q "$ZIP" -d proyek
+            SET=$(find proyek -maxdepth 3 -name settings.gradle | head -n 1)
+            if [ -z "$SET" ]; then
+              echo "settings.gradle tidak ditemukan di dalam zip."
+              exit 1
+            fi
+            echo "DIR=$(dirname "$SET")" >> "$GITHUB_ENV"
+          elif [ -f settings.gradle ]; then
             echo "DIR=." >> "$GITHUB_ENV"
           else
-            echo "File billing-wifi-android.zip tidak ditemukan di repository."
+            echo "Tidak ada file .zip di repository."
             exit 1
           fi
 
