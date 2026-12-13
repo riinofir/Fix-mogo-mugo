@@ -1,0 +1,49 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Siapkan proyek
+        run: |
+          if [ -f billing-wifi-android.zip ]; then
+            unzip -q billing-wifi-android.zip -d proyek
+            echo "DIR=proyek" >> "$GITHUB_ENV"
+          elif [ -f app/build.gradle ]; then
+            echo "DIR=." >> "$GITHUB_ENV"
+          else
+            echo "File billing-wifi-android.zip tidak ditemukan di repository."
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build APK
+        working-directory: ${{ env.DIR }}
+        run: gradle assembleRelease -PversionCode=${{ github.run_number }} -PversionName=1.0.${{ github.run_number }} --no-daemon
+
+      - name: Siapkan file APK
+        run: cp "$DIR/app/build/outputs/apk/release/app-release.apk" BillingWiFi.apk
+
+      - name: Rilis APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Billing WiFi build ${{ github.run_number }}
+          files: BillingWiFi.apk
